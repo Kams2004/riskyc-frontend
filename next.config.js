@@ -29,6 +29,8 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    // Keep Next.js security advisories surfaced at build time (set during the 16.3.0 → 16.4.6 security upgrade).
+    agentUpgrade: "security",
   },
   async redirects() {
     return [
