@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { Loader2, Plus, MonitorSmartphone, Ban, Copy, Check, Download } from "lucide-react";
+import { Loader2, Plus, MonitorSmartphone, Ban, Copy, Check, Download, ChevronDown, ExternalLink, Monitor, Smartphone, Terminal } from "lucide-react";
 import { useAdminStore } from "@/lib/adminStore";
 import { useAdminColors } from "@/lib/useAdminColors";
 import { useTranslation } from "@/lib/i18n/useTranslation";
 import * as posApi from "@/lib/api/pos";
+import { fetchPosAppDownloads, POS_RELEASES_PAGE, type PosAppDownload, type PosAppKind } from "@/lib/posAppDownloads";
 
-const APP_DOWNLOAD_URL = "https://github.com/Kams2004/riskyc-pos/releases/latest";
+const DOWNLOAD_ICONS: Record<PosAppKind, typeof Monitor> = { windows: Monitor, linuxAppImage: Terminal, linuxDeb: Terminal, android: Smartphone };
 
 /** Tills = installed Riskyc POS desktop apps: add one (one-time code), watch its status, revoke it. */
 export default function TillsPanel() {
@@ -21,6 +22,19 @@ export default function TillsPanel() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
+  const [downloads, setDownloads] = useState<PosAppDownload[] | "loading" | "error" | null>(null);
+
+  // Loaded on first open only — GitHub's public API allows 60 requests an hour per address.
+  const toggleDownloads = () => {
+    setDownloadsOpen((open) => !open);
+    if (downloads === null || downloads === "error") {
+      setDownloads("loading");
+      fetchPosAppDownloads()
+        .then(setDownloads)
+        .catch(() => setDownloads("error"));
+    }
+  };
 
   const load = useCallback(() => {
     if (!token) return;
@@ -86,14 +100,14 @@ export default function TillsPanel() {
           <p className={clsx("text-xs mt-0.5 max-w-2xl", c.textSecondary)}>{t("adminPos.tills.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
-          <a
-            href={APP_DOWNLOAD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            onClick={toggleDownloads}
+            aria-expanded={downloadsOpen}
             className={clsx("flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors", c.btnGhost)}
           >
             <Download size={15} /> {t("adminPos.tills.download")}
-          </a>
+            <ChevronDown size={14} className={clsx("transition-transform", downloadsOpen && "rotate-180")} />
+          </button>
           <button
             onClick={handleAdd}
             disabled={creating}
@@ -103,6 +117,54 @@ export default function TillsPanel() {
           </button>
         </div>
       </div>
+
+      {downloadsOpen && (
+        <div className={clsx("mb-5 rounded-xl p-4", c.innerCard)}>
+          <p className={clsx("text-xs mb-3", c.textSecondary)}>{t("adminPos.tills.downloadHint")}</p>
+          {downloads === "loading" || downloads === null ? (
+            <div className={clsx("flex justify-center py-3", c.textMuted)}>
+              <Loader2 size={18} className="animate-spin" />
+            </div>
+          ) : downloads === "error" || downloads.length === 0 ? (
+            <p className={clsx("text-sm", c.textSecondary)}>
+              {t("adminPos.tills.downloadError")}{" "}
+              <a href={POS_RELEASES_PAGE} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-500 hover:underline">
+                {t("adminPos.tills.downloadAll")} <ExternalLink size={12} />
+              </a>
+            </p>
+          ) : (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {downloads.map((d) => {
+                  const Icon = DOWNLOAD_ICONS[d.kind];
+                  return (
+                    <a
+                      key={d.kind}
+                      href={d.url}
+                      download
+                      className={clsx("flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors", c.card, c.cardHover)}
+                    >
+                      <span className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-500/10 text-brand-500">
+                        <Icon size={17} />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className={clsx("block text-sm font-semibold", c.textPrimary)}>{t(`adminPos.tills.kinds.${d.kind}`)}</span>
+                        <span className={clsx("block text-[11px]", c.textMuted)}>
+                          {t(`adminPos.tills.kindHints.${d.kind}`)} · v{d.version} · {d.sizeMb} MB
+                        </span>
+                      </span>
+                      <Download size={16} className={c.textSecondary} />
+                    </a>
+                  );
+                })}
+              </div>
+              {!downloads.some((d) => d.kind === "android") && (
+                <p className={clsx("text-[11px] mt-3", c.textMuted)}>{t("adminPos.tills.noAndroid")}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {code && secondsLeft > 0 && (
         <div className="mb-5 rounded-xl border-2 border-dashed border-brand-400 bg-brand-500/10 p-4 flex flex-wrap items-center gap-4">

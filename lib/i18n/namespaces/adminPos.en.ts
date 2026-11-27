@@ -56,7 +56,7 @@ export const adminPos = {
     livePreview: "Live Preview",
   },
   tills: {
-    title: "Tills (desktop app)",
+    title: "Tills (desktop and phone apps)",
     subtitle: "Computers running the Riskyc POS app. They keep selling offline and sync when the connection returns.",
     addTill: "Add a till",
     codeTitle: "Enter this code in the Riskyc POS app on the new computer",
@@ -75,5 +75,11 @@ export const adminPos = {
     minutesAgo: "{{n}} min ago",
     hoursAgo: "{{n}} h ago",
     loadError: "Couldn't load the tills.",
+    downloadHint: "Pick the file for the device you are setting up. Once installed, use “Add a till” to link it.",
+    downloadError: "Couldn't load the download list.",
+    downloadAll: "Open the downloads page",
+    noAndroid: "The phone app isn't available for download yet.",
+    kinds: { windows: "Windows", linuxAppImage: "Linux (AppImage)", linuxDeb: "Linux (.deb)", android: "Android phone" },
+    kindHints: { windows: "Installer for PCs", linuxAppImage: "Updates itself, no password", linuxDeb: "Ubuntu / Debian package", android: "Phone till (APK)" },
   },
 };

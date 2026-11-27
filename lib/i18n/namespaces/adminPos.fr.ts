@@ -58,7 +58,7 @@ export const adminPos: typeof adminPosEn = {
     livePreview: "Aperçu en Direct",
   },
   tills: {
-    title: "Caisses (application de bureau)",
+    title: "Caisses (applications ordinateur et téléphone)",
     subtitle: "Ordinateurs équipés de l’application Riskyc POS. Ils continuent de vendre hors ligne et se synchronisent au retour de la connexion.",
     addTill: "Ajouter une caisse",
     codeTitle: "Saisissez ce code dans l’application Riskyc POS sur le nouvel ordinateur",
@@ -77,5 +77,11 @@ export const adminPos: typeof adminPosEn = {
     minutesAgo: "il y a {{n}} min",
     hoursAgo: "il y a {{n}} h",
     loadError: "Impossible de charger les caisses.",
+    downloadHint: "Choisissez le fichier pour l’appareil à installer. Une fois installé, utilisez « Ajouter une caisse » pour le relier.",
+    downloadError: "Impossible de charger la liste des téléchargements.",
+    downloadAll: "Ouvrir la page des téléchargements",
+    noAndroid: "L’application téléphone n’est pas encore disponible au téléchargement.",
+    kinds: { windows: "Windows", linuxAppImage: "Linux (AppImage)", linuxDeb: "Linux (.deb)", android: "Téléphone Android" },
+    kindHints: { windows: "Installateur pour PC", linuxAppImage: "Se met à jour seule, sans mot de passe", linuxDeb: "Paquet Ubuntu / Debian", android: "Caisse téléphone (APK)" },
   },
 };
