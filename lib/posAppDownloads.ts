@@ -19,7 +19,8 @@ const MATCHERS: { kind: PosAppKind; test: RegExp }[] = [
   { kind: "windows", test: /x64-setup\.exe$/i },
   { kind: "linuxAppImage", test: /\.AppImage$/i },
   { kind: "linuxDeb", test: /\.deb$/i },
-  { kind: "android", test: /\.apk$/i },
+  // Only the phone app's own release file (riskyc-pos-X.Y.Z.apk), not test builds with extra words in the name.
+  { kind: "android", test: /^riskyc-pos-\d+\.\d+\.\d+\.apk$/i },
 ];
 
 interface GithubRelease {
@@ -42,8 +43,23 @@ export async function fetchPosAppDownloads(): Promise<PosAppDownload[]> {
 
   const found: PosAppDownload[] = [];
   for (const { kind, test } of MATCHERS) {
+    // Phone APKs can sit on any release (several on the same one): offer the highest version, which is also
+    // what the phone app's own update check installs.
+    if (kind === "android") {
+      const apks = releases.flatMap((r) => r.assets.filter((a) => test.test(a.name)));
+      const best = apks.sort((a, b) => compareVersions(versionOf(b.name) ?? "0.0.0", versionOf(a.name) ?? "0.0.0"))[0];
+      if (best) {
+        found.push({
+          kind,
+          url: best.browser_download_url,
+          version: versionOf(best.name) ?? "",
+          sizeMb: Math.max(1, Math.round(best.size / 1_000_000)),
+        });
+      }
+      continue;
+    }
     // Desktop installers come from regular releases only — what the tills' self-update also uses.
-    const candidates = kind === "android" ? releases : releases.filter((r) => !r.prerelease);
+    const candidates = releases.filter((r) => !r.prerelease);
     for (const release of candidates) {
       const asset = release.assets.find((a) => test.test(a.name) && !a.name.endsWith(".sig"));
       if (asset) {
@@ -58,6 +74,14 @@ export async function fetchPosAppDownloads(): Promise<PosAppDownload[]> {
     }
   }
   return found;
+}
+
+/** -1, 0 or 1 comparing "1.10.0" and "1.9.2" numerically. */
+function compareVersions(a: string, b: string): number {
+  const x = a.split(".").map(Number);
+  const y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0) ? -1 : 1;
+  return 0;
 }
 
 /** "Riskyc.POS_0.1.8_x64-setup.exe" → "0.1.8", "riskyc-pos-1.0.1.apk" → "1.0.1". */
