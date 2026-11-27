@@ -1,6 +1,7 @@
 "use client";
 
 import AdminShell from "@/components/admin/AdminShell";
+import Pagination from "@/components/admin/Pagination";
 import { useAdminStore } from "@/lib/adminStore";
 import * as ordersApi from "@/lib/api/orders";
 import { useAdminColors } from "@/lib/useAdminColors";
@@ -12,7 +13,7 @@ import OrderQrScanner from "@/components/admin/OrderQrScanner";
 import { useState, useEffect } from "react";
 import {
   Eye, CheckCircle2, XCircle, Clock, CreditCard,
-  Search, Filter, ShoppingBag, ChevronLeft, ChevronRight,
+  Search, Filter, ShoppingBag,
   LayoutGrid, List, PackageSearch, PackageCheck, ScanLine, Loader2, Archive,
 } from "lucide-react";
 import clsx from "clsx";
@@ -20,7 +21,6 @@ import { useTranslation } from "@/lib/i18n/useTranslation";
 import { ApiError } from "@/lib/apiClient";
 import AlertDialog from "@/components/admin/AlertDialog";
 
-const PAGE_SIZE = 5;
 
 export default function AdminOrdersPage() {
   const token = useAdminStore((s) => s.session?.token);
@@ -42,6 +42,7 @@ export default function AdminOrdersPage() {
   const [filter, setFilter] = useState<OrderStatus | "all" | "archived">("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -104,9 +105,9 @@ export default function AdminOrdersPage() {
     .filter((o) => !search || o.id.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   // Reset to page 1 when filter/search changes
   const handleFilter = (f: OrderStatus | "all" | "archived") => { setFilter(f); setPage(1); };
@@ -421,77 +422,18 @@ export default function AdminOrdersPage() {
               </div>
             )}
 
-            {/* ── Pagination ── */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <p className={clsx("text-xs", c.textMuted)}>
-                  Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} orders
-                </p>
-
-                <div className="flex items-center gap-1">
-                  {/* Prev */}
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={safePage === 1}
-                    className={clsx(
-                      "flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold transition-all",
-                      safePage === 1
-                        ? "opacity-30 cursor-not-allowed"
-                        : c.btnGhost
-                    )}
-                  >
-                    <ChevronLeft size={14} /> Prev
-                  </button>
-
-                  {/* Page numbers */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
-                    const isActive = p === safePage;
-                    // Show first, last, current ±1, and ellipsis
-                    const show =
-                      p === 1 || p === totalPages || Math.abs(p - safePage) <= 1;
-                    const showEllipsisBefore = p === safePage - 2 && safePage > 3;
-                    const showEllipsisAfter  = p === safePage + 2 && safePage < totalPages - 2;
-
-                    if (!show) return null;
-                    return (
-                      <span key={p} className="flex items-center">
-                        {showEllipsisBefore && (
-                          <span className={clsx("px-2 text-xs", c.textMuted)}>…</span>
-                        )}
-                        <button
-                          onClick={() => setPage(p)}
-                          className={clsx(
-                            "w-8 h-8 rounded-xl text-xs font-semibold transition-all",
-                            isActive
-                              ? "bg-brand-500 text-white shadow-sm"
-                              : c.btnGhost
-                          )}
-                        >
-                          {p}
-                        </button>
-                        {showEllipsisAfter && (
-                          <span className={clsx("px-2 text-xs", c.textMuted)}>…</span>
-                        )}
-                      </span>
-                    );
-                  })}
-
-                  {/* Next */}
-                  <button
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={safePage === totalPages}
-                    className={clsx(
-                      "flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold transition-all",
-                      safePage === totalPages
-                        ? "opacity-30 cursor-not-allowed"
-                        : c.btnGhost
-                    )}
-                  >
-                    Next <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* ── Pagination ── first, last and the pages around the current one */}
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filtered.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
           </>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, Fragment } from "react";
 import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
+import Pagination from "@/components/admin/Pagination";
 import ConfirmDialog, { ConfirmState } from "@/components/admin/ConfirmDialog";
 import AlertDialog from "@/components/admin/AlertDialog";
 import PrintArea from "@/components/admin/pos/PrintArea";
@@ -28,15 +29,12 @@ import {
   RotateCcw,
   Eye,
   ChevronUp,
-  ChevronLeft,
-  ChevronRight,
   ShoppingBag,
   Wallet,
   CalendarDays,
   TrendingUp,
 } from "lucide-react";
 
-const PAGE_SIZE = 8;
 
 const PAYMENT_LABELS: Record<PosPaymentMethod, string> = {
   CASH: "Cash",
@@ -75,6 +73,7 @@ export default function AdminPosPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     if (!token) return;
@@ -138,9 +137,9 @@ export default function AdminPosPage() {
       .sort((a, b) => new Date(b.soldAt).getTime() - new Date(a.soldAt).getTime());
   }, [sales, search, statusFilter, paymentFilter, cashierFilter, fromDate, toDate]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const askVoid = (sale: PosSale) => {
     setConfirm({
@@ -446,39 +445,18 @@ export default function AdminPosPage() {
               </table>
             </div>
 
-            {/* Pagination */}
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <p className={clsx("text-xs", c.textMuted)}>
-                Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} sales
-              </p>
-              {totalPages > 1 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={safePage === 1}
-                    className={clsx("flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold transition-all", safePage === 1 ? "opacity-30 cursor-not-allowed" : c.btnGhost)}
-                  >
-                    <ChevronLeft size={14} /> Prev
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      className={clsx("w-8 h-8 rounded-xl text-xs font-semibold transition-all", p === safePage ? "bg-brand-500 text-white shadow-sm" : c.btnGhost)}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={safePage === totalPages}
-                    className={clsx("flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold transition-all", safePage === totalPages ? "opacity-30 cursor-not-allowed" : c.btnGhost)}
-                  >
-                    Next <ChevronRight size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Pagination — first, last and the pages around the current one, whatever the number of sales */}
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filtered.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
           </>
         )}
       </div>
